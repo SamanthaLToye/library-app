@@ -1,0 +1,81 @@
+<section class="controls">
+  <mat-form-field appearance="outline">
+    <mat-label>Search Books</mat-label>
+    <input
+    matInput
+    type="search"
+    [value]="query()"
+    (input)="onQueryChange($any($event.target).value)"
+    placeholder="e.g. Fantastic Four Vol 5"
+    />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Sort By</mat-label>
+    <mat-select [value]="sort()" (selectionChange)="onSortChange($event.value)">
+      <mat-option value="relevance">Relevance</mat-option>
+      <mat-option value="new">Newest</mat-option>
+      <mat-option value="old">Oldest</mat-option>
+    </mat-select>
+  </mat-form-field>
+</section>
+
+@if (query().trim().length < 2) {
+  <p>Type at least 2 characters to search the Open Library catalogue.</p>
+} @else if (results.isLoading()) {
+  <p>Searching catalogue...</p>
+} @else if (results.error()) {
+  <div>
+    <p>Could not load search results.</p>
+    <button matButton="filled" type="button" (click)="results.reload()">Try again</button>
+  </div>
+} @else if (results.hasValue() && results.value()!.numFound === 0) {
+  <p>No books matched your search.</p>
+} @else if (results.hasValue()) {
+  <mat-paginator
+    [length]="results.value()!.numFound"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50]"
+    (page)="onPageChange($event)"
+    aria-label="Search results pagination"
+    />
+
+  <div class="grid">
+    @for (doc of results.value()!.docs; track doc.key) {
+      <mat-card>
+        <img
+          mat-card-image
+          [src]="coverUrl(doc.cover_i)"
+          [alt]="doc.title"
+          loading="lazy"
+          />
+        <mat-card-header>
+          <mat-card-title>{{ doc.title }}</mat-card-title>
+          <mat-card-subtitle>
+            {{ doc.author_name?.length ? doc.author_name!.join(', ') : 'Unknown Author' }}
+          </mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p>First Published: {{ doc.first_publish_year ?? 'Unknown' }}</p>
+          <p>Editions: {{ doc.edition_count ?? 0 }}</p>
+        </mat-card-content>
+        <mat-card-actions>
+          <a matButton [routerLink]="['/books', bookId(doc)]">Details</a>
+          @if (readingList.hasBook(bookId(doc))) {
+            <a
+              matButton="outlined"
+              [routerLink]="['/list', readingList.getByBookId(bookId(doc))!.id, 'edit']"
+            >
+              Edit Entry
+            </a>
+          } @else {
+            <a matButton="filled" [routerLink]="['/list/new', bookId(doc)]">
+              Add to List
+            </a>
+          }
+        </mat-card-actions>
+      </mat-card>
+    }
+  </div>
+}

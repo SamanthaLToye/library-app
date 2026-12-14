@@ -1,0 +1,40 @@
+<h2>My Reading List ({{ readingList.count() }})</h2>
+
+@if (readingList.entries().length === 0) {
+  <p>Your reading list is empty.</p>
+  <a matButton="filled" routerLink="/books">Browse Books</a>
+} @else {
+  <div class="grid">
+    @for (entry of readingList.entries(); track entry.id) {
+      <mat-card>
+        <img
+          mat-card-image
+          [src]="coverUrl(entry)"
+          [alt]="entry.title"
+          loading="lazy"
+        />
+        <mat-card-header>
+          <mat-card-title>{{ entry.title }}</mat-card-title>
+          <mat-card-subtitle>{{ entry.author || 'Unknown Author' }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p>Shelf: {{ entry.shelf }}</p>
+          @if (entry.rating) {
+            <p>Rating: {{ entry.rating }} / 5</p>
+          }
+          @if (entry.note) {
+            <p>{{ entry.note }}</p>
+          }
+          @if (entry.tags.length) {
+            <p>Tags: {{ entry.tags.join(', ') }}</p>
+          }
+        </mat-card-content>
+        <mat-card-actions>
+          <a matButton [routerLink]="['/list', entry.id, 'edit']">Edit</a>
+          <a matButton [routerLink]="['/books', entry.bookId]">Details</a>
+          <button matButton type="button" (click)="removeBook(entry.id)">Remove</button>
+        </mat-card-actions>
+      </mat-card>
+    }
+  </div>
+}

@@ -1,0 +1,124 @@
+@if (!isEditMode() && alreadyOnList()) {
+  <section class="duplicate-notice">
+    <p>This book is already on your reading list.</p>
+    <a matButton [routerLink]="['/list', readingList.getByBookId(bookId()!)!.id, 'edit']">
+      Edit entry
+    </a>
+    <a matButton routerLink="/list">Back to reading list</a>
+  </section>
+
+} @else if (!isEditMode() && work.isLoading()) {
+  <p>Loading book details...</p>
+} @else if (!isEditMode() && work.error()) {
+  <p>Could not load book details for this entry.</p>
+  <a matButton routerLink="/books">Back to search</a>
+} @else {
+  <section class="book-summary">
+    <img [src]="previewCoverUrl()" [alt]="previewTitle()" width="80" />
+    <div>
+      <h2>{{ previewTitle() }}</h2>
+      <p>{{ previewAuthor() }}</p>
+    </div>
+  </section>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <mat-form-field appearance="outline">
+      <mat-label>Shelf</mat-label>
+      <mat-select formControlName="shelf">
+        @for (shelfOption of shelves; track shelfOption) {
+          <mat-option [value]="shelfOption">{{ shelfOption }}</mat-option>
+        }
+      </mat-select>
+
+      @if (form.controls.shelf.hasError('required')) {
+        <mat-error>Shelf is required.</mat-error>
+      }
+      @if (form.controls.shelf.hasError('duplicateReadingShelf')) {
+        <mat-error>Only one book can be on the Reading shelf at a time.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Rating</mat-label>
+      <mat-select formControlName="rating" [errorStateMatcher]="ratingMatcher">
+        <mat-option [value]="null">None</mat-option>
+        @for (r of ratings; track r) {
+          <mat-option [value]="r">{{ r }}</mat-option>
+        }
+      </mat-select>
+
+      @if (form.controls.rating.hasError('min') || form.controls.rating.hasError('max')) {
+        <mat-error>Rating must be between 1 and 5.</mat-error>
+      }
+      @if (form.hasError('ratingRequiredForFinished')) {
+        <mat-error>Rating is required when shelf is Finished.</mat-error>
+      }
+      @if (form.hasError('ratingNotAllowedForShelf')) {
+        <mat-error>Rating is only allowed when shelf is Finished.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Note</mat-label>
+      <textarea matInput rows="4" formControlName="note"></textarea>
+      <mat-hint align="end">{{ form.controls.note.value.length }} / 500</mat-hint>
+
+      @if (form.controls.note.hasError('maxlength')) {
+        <mat-error>Note must be 500 characters or fewer.</mat-error>
+      }
+      @if (form.controls.note.hasError('whitespaceOnly')) {
+        <mat-error>Note cannot contain only spaces.</mat-error>
+      }
+    </mat-form-field>
+
+    <section class="tags-section">
+      <div class="tags-header">
+        <h3>Tags ({{ tagsArray.length }} / {{ maxTags }})</h3>
+        <button
+          matButton="outlined"
+          type="button"
+          (click)="addTag()"
+          [disabled]="tagsArray.length >= maxTags"
+        >
+          Add tag
+        </button>
+      </div>
+
+      @for (tagCtrl of tagsArray.controls; track $index) {
+        <div class="tag-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Tag {{ $index + 1 }}</mat-label>
+            <input matInput type="text" [formControl]="tagCtrl" />
+            @if (tagCtrl.hasError('required')) {
+              <mat-error>Tag is required.</mat-error>
+            }
+            @if (tagCtrl.hasError('minlength')) {
+              <mat-error>Tag must be at least 2 characters.</mat-error>
+            }
+            @if (tagCtrl.hasError('maxlength')) {
+              <mat-error>Tag must be 20 characters or fewer.</mat-error>
+            }
+          </mat-form-field>
+
+          <button
+            matIconButton
+            type="button"
+            (click)="removeTag($index)"
+            [attr.aria-label]="'Remove tag ' + ($index + 1)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      }
+
+      @if (tagsArray.hasError('duplicateTag')) {
+        <p class="error-text">Duplicate tags are not allowed.</p>
+      }
+    </section>
+
+    <div class="form-actions">
+      <button matButton="filled" type="submit">Save</button>
+      <a matButton routerLink="/list">Cancel</a>
+    </div>
+  </form>
+}

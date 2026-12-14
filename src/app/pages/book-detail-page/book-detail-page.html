@@ -1,0 +1,52 @@
+<div class="detail-actions">
+  <a matButton routerLink="/books">Back to Search</a>
+</div>
+
+@if (work.isLoading()) {
+  <p>Loading book details...</p>
+} @else if (work.error()) {
+  <div>
+    <p>Could not load book details.</p>
+    <button matButton="filled" type="button" (click)="work.reload()">Try again</button>
+  </div>
+} @else if (work.hasValue()) {
+  <mat-card>
+    <img mat-card-image [src]="coverUrl()" [alt]="work.value()!.title" />
+
+    <mat-card-header>
+      <mat-card-title>{{ work.value()!.title }}</mat-card-title>
+      <mat-card-subtitle>
+        @if (author.isLoading()){
+          <span>Loading Author...</span>
+        } @else if (author.hasValue()) {
+          <span>{{ author.value()!.name }}</span>
+        } @else {
+          <span>Unknown Author</span>
+        }
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p>{{ descriptionText() }}</p>
+
+      @if (work.value()!.subjects?.length) {
+        <p><strong>Subjects:</strong>
+          {{ work.value()!.subjects!.slice(0,8).join(', ') }}
+        </p>
+      }
+    </mat-card-content>
+    <mat-card-actions>
+      @if (readingList.hasBook(id())) {
+        <a
+          matButton="outlined"
+          [routerLink]="['/list', readingList.getByBookId(id())!.id, 'edit']"
+        >
+          Edit in Reading List
+        </a>
+      } @else {
+        <a matButton="filled" [routerLink]="['/list/new', id()]">
+          Add to Reading List
+        </a>
+      }
+    </mat-card-actions>
+  </mat-card>
+}
